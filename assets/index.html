@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Flooty</title>
+    <script src="webui.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Additional FlootyWebUI-inspired styles */
+        :root {
+            --bg-primary: rgba(0, 0, 0, 0.65);
+            --bg-panel: rgba(255, 255, 255, 0.06);
+            --bg-panel-hover: rgba(255, 255, 255, 0.10);
+            --bg-input: rgba(0, 0, 0, 0.4);
+            --border: rgba(255, 255, 255, 0.1);
+            --border-hover: rgba(255, 255, 255, 0.2);
+            --text-primary: rgba(255, 255, 255, 0.95);
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --accent: #7c3aed;
+            --accent-hover: #8b5cf6;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --radius: 12px;
+            --radius-sm: 6px;
+        }
+
+        /* Model Selector Dropdown */
+        .model-selector {
+            position: relative;
+            display: inline-block;
+        }
+
+        .model-select-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .model-select-btn:hover {
+            background: var(--bg-panel-hover);
+            color: var(--text-primary);
+        }
+
+        .model-dropdown {
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            min-width: 250px;
+            max-height: 300px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+            overflow: hidden;
+        }
+
+        .model-dropdown.open {
+            display: block;
+        }
+
+        .dropdown-search {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dropdown-search input {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+
+        .dropdown-content {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .model-group {
+            border-bottom: 1px solid var(--border);
+        }
+
+        .model-group:last-child {
+            border-bottom: none;
+        }
+
+        .model-group-header {
+            padding: 8px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .model-option {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+        }
+
+        .model-option:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .model-option.selected {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Workspace Panel */
+        .workspace-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            margin-bottom: 2px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+        }
+
+        .workspace-item:hover {
+            background: var(--bg-panel-hover);
+            color: var(--text-primary);
+        }
+
+        .workspace-item .icon {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .workspace-item.dir .icon {
+            color: #f59e0b;
+        }
+
+        .workspace-item.file .icon {
+            color: var(--text-muted);
+        }
+
+        .workspace-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .workspace-path {
+            font-size: 10px;
+            color: var(--text-muted);
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            word-break: break-all;
+        }
+
+        .workspace-toolbar {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .workspace-btn {
+            flex: 1;
+            padding: 8px;
+            background: var(--bg-panel-hover);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .workspace-btn:hover {
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+
+        /* Right Panel Tabs */
+        .right-panel-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .right-panel-tabs .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .right-panel-tabs .tab-btn:hover {
+            color: var(--text-secondary);
+        }
+
+        .right-panel-tabs .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Preview Panel */
+        .preview-content {
+            padding: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .preview-placeholder {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        /* PDF Preview Styles */
+        .pdf-preview-content {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .pdf-viewer {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-input);
+            overflow: auto;
+            padding: 16px;
+        }
+
+        .pdf-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: var(--text-muted);
+            gap: 12px;
+        }
+
+        .pdf-placeholder svg {
+            opacity: 0.5;
+        }
+
+        .pdf-placeholder p {
+            margin: 0;
+        }
+
+        .pdf-canvas-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #pdfCanvas {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            background: white;
+            border-radius: 4px;
+        }
+
+        .pdf-page-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .pdf-nav-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            background: var(--bg-panel-hover);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pdf-nav-btn:hover:not(:disabled) {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .pdf-nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .pdf-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border);
+        }
+
+        .pdf-toolbar .toolbar-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .pdf-toolbar .toolbar-divider {
+            width: 1px;
+            height: 20px;
+            background: var(--border);
+            margin: 0 4px;
+        }
+
+        /* Settings Panel Tabs */
+        .settings-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .settings-tabs .tab-btn {
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .settings-tabs .tab-btn:hover {
+            color: var(--text-secondary);
+        }
+
+        .settings-tabs .tab-btn.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent);
+        }
+
+        .settings-tab-content {
+            display: none;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .settings-tab-content.active {
+            display: block;
+        }
+
+        .setting-section {
+            margin-bottom: 24px;
+        }
+
+        .setting-section h4 {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .setting-group {
+            margin-bottom: 16px;
+        }
+
+        .setting-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .setting-group input[type="text"],
+        .setting-group input[type="number"],
+        .setting-group select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+
+        .setting-group input[type="range"] {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .slider-value {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-left: 8px;
+        }
+
+        /* Larger Modal for Settings */
+        #settingsModal .modal-content {
+            max-width: 500px;
+            max-height: 80vh;
+        }
+
+        /* Streaming indicator */
+        .streaming-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: var(--accent);
+            border-radius: 12px;
+            font-size: 11px;
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Connection badge improvements */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        /* Message improvements */
+        .message-content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message.tool {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 12px;
+        }
+
+        /* Empty states */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- Frosted glass background -->
+    <div id="appBackground"></div>
+    <div id="grain"></div>
+
+    <!-- Main layout -->
+    <div id="mainLayout">
+        <!-- 4-Panel Container -->
+        <div id="appContainer">
+            <!-- Panel 1: Session Tabs -->
+            <div id="sessionTabs" style="width: 220px; min-width: 220px; max-width: 220px;">
+                <div class="panel-header" style="display: flex; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--border);">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent);">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                    </svg>
+                    <h3 style="font-size: 14px; font-weight: 600; color: var(--text-secondary); margin: 0; flex: 1;">Sessions</h3>
+                    <button class="panel-toggle" onclick="toggleSessionPanel()" title="Toggle Sessions (F2)">◀</button>
+                </div>
+                <div id="sessionList" class="panel-content">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💬</div>
+                        <span>No sessions</span>
+                    </div>
+                </div>
+                <button class="action-btn" onclick="newSession()" title="New Session (Ctrl+T)">+ New Session</button>
+            </div>
+
+            <!-- Panel 2: Workspace -->
+            <div id="workspacePanel">
+                <div class="workspace-header">
+                    <svg class="workspace-header-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <h3>Workspace</h3>
+                </div>
+                <div id="workspacePath" class="workspace-path">.</div>
+                <div id="workspaceList" class="panel-content">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📁</div>
+                        <span>No files</span>
+                    </div>
+                </div>
+                <div class="workspace-toolbar">
+                    <button class="workspace-btn" onclick="refreshWorkspace()">Refresh</button>
+                </div>
+            </div>
+
+            <!-- Panel 3: Chat Area + Input -->
+            <div id="chatPanel">
+                <div id="chatArea">
+                    <div class="welcome">
+                        <div class="welcome-icon">🤖</div>
+                        <h2>Welcome to Flooty</h2>
+                        <p>Create a new session to start chatting with AI.</p>
+                    </div>
+                </div>
+                <div id="inputArea">
+                    <div class="input-wrapper">
+                        <textarea id="userInput" placeholder="Type your message... (Shift+Enter for new line)"
+                                  onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+                        <button id="sendBtn" onclick="sendMessage()" title="Send">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <!-- Attachments -->
+                    <div id="attachmentPreview" style="display: none; flex-wrap: wrap; gap: 8px; padding: 8px 0;"></div>
+                    <div class="input-toolbar">
+                        <div class="toolbar-left">
+                            <button class="toolbar-btn" onclick="openFileDialog()" title="Attach File"
+                                    style="display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font-size: 12px; cursor: pointer;">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                    <path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/>
+                                </svg>
+                                Attach
+                            </button>
+                            <div class="model-selector">
+                                <button class="model-select-btn" id="modelSelectBtn" onclick="toggleModelDropdown()">
+                                    <span id="selectedProviderIcon">🦙</span>
+                                    <span id="selectedModelName">Select Model</span>
+                                    <span>▼</span>
+                                </button>
+                                <div class="model-dropdown" id="modelDropdown">
+                                    <div class="dropdown-search">
+                                        <input type="text" id="modelSearch" placeholder="Search models..." oninput="filterModels(this.value)">
+                                    </div>
+                                    <div class="dropdown-content" id="dropdownContent">
+                                        <div class="model-option" onclick="selectModel('', '')">No models available</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="toolbar-right">
+                            <span id="statusText">Ready</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 4: Activity/Preview -->
+            <div id="rightPanel">
+                <div class="right-panel-tabs">
+                    <button class="tab-btn active" data-tab="activity" onclick="switchRightPanelTab('activity')">Activity</button>
+                    <button class="tab-btn" data-tab="preview" onclick="switchRightPanelTab('preview')">Preview</button>
+                </div>
+
+                <!-- Activity Tab -->
+                <div id="activityTab" class="tab-content active">
+                    <div id="activityList" class="panel-content">
+                        <div class="activity-item">
+                            <span class="time">Just now</span>
+                            <span class="desc">Ready to start</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Tab (PDF) -->
+                <div id="previewTab" class="tab-content">
+                    <div class="pdf-preview-content">
+                        <div id="pdfViewer" class="pdf-viewer">
+                            <div id="pdfPlaceholder" class="pdf-placeholder">
+                                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <path d="M9 13h6M9 17h6"/>
+                                </svg>
+                                <p>No PDF generated yet</p>
+                                <p style="font-size: 11px; opacity: 0.6;">Compile your Typst document to see the preview</p>
+                            </div>
+                        </div>
+                        <div class="pdf-toolbar">
+                            <button class="toolbar-btn" onclick="zoomPDF(-0.1)" title="Zoom out">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                    <line x1="8" y1="11" x2="14" y2="11"/>
+                                </svg>
+                            </button>
+                            <span id="pdfZoomLevel" class="toolbar-text">100%</span>
+                            <button class="toolbar-btn" onclick="zoomPDF(0.1)" title="Zoom in">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                    <line x1="11" y1="8" x2="11" y2="14"/>
+                                    <line x1="8" y1="11" x2="14" y2="11"/>
+                                </svg>
+                            </button>
+                            <div class="toolbar-divider"></div>
+                            <button class="toolbar-btn" onclick="prevPage()" title="Previous page">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="15 18 9 12 15 6"/>
+                                </svg>
+                            </button>
+                            <span id="pdfPageInfo" class="toolbar-text">Page - of -</span>
+                            <button class="toolbar-btn" onclick="nextPage()" title="Next page">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="9 18 15 12 9 6"/>
+                                </svg>
+                            </button>
+                            <div class="toolbar-divider"></div>
+                            <button class="toolbar-btn" onclick="refreshPDF()" title="Refresh PDF">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="23 4 23 10 17 10"/>
+                                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                                </svg>
+                            </button>
+                            <button class="toolbar-btn" onclick="downloadPDF()" title="Download PDF">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-footer">
+                    <button class="toolbar-btn" onclick="openSettings()">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M12 1v6m0 6v6m-7.79-9.29l4.24 4.24m7.08 7.08l4.24 4.24M1 12h6m6 0h6m-14.79 5.71l4.24-4.24m7.08-7.08l4.24-4.24"/>
+                        </svg>
+                        Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status bar -->
+        <div id="statusBar">
+            <span id="connectionStatus" class="status-badge disconnected">Disconnected</span>
+            <span id="modelDisplay">No model selected</span>
+            <span id="sessionInfo">No session</span>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Settings</h3>
+                <button class="modal-close" onclick="closeSettings()">×</button>
+            </div>
+
+            <div class="settings-tabs">
+                <button class="tab-btn active" onclick="switchSettingsTab('connection', event)">Connection</button>
+                <button class="tab-btn" onclick="switchSettingsTab('appearance', event)">Appearance</button>
+                <button class="tab-btn" onclick="switchSettingsTab('about', event)">About</button>
+            </div>
+
+            <div id="settings-connection" class="settings-tab-content active">
+                <div class="setting-section">
+                    <h4>Server Connection</h4>
+                    <div class="setting-group">
+                        <label>Host</label>
+                        <input type="text" id="settingHost" value="localhost">
+                    </div>
+                    <div class="setting-group">
+                        <label>Port</label>
+                        <input type="number" id="settingPort" value="8081">
+                    </div>
+                </div>
+            </div>
+
+            <div id="settings-appearance" class="settings-tab-content">
+                <div class="setting-section">
+                    <h4>Theme</h4>
+                    <div class="setting-group">
+                        <label>Opacity <span class="slider-value" id="opacityValue">0.65</span></label>
+                        <input type="range" id="opacitySlider" min="0.1" max="1" step="0.05" value="0.65" oninput="updateThemeSetting('opacity', this.value)">
+                    </div>
+                    <div class="setting-group">
+                        <label>Blur <span class="slider-value" id="blurValue">20px</span></label>
+                        <input type="range" id="blurSlider" min="0" max="50" step="2" value="20" oninput="updateThemeSetting('blur', this.value)">
+                    </div>
+                    <div class="setting-group">
+                        <label>Saturation <span class="slider-value" id="saturationValue">130%</span></label>
+                        <input type="range" id="saturationSlider" min="50" max="200" step="10" value="130" oninput="updateThemeSetting('saturation', this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <div id="settings-about" class="settings-tab-content">
+                <div class="setting-section">
+                    <h4>Flooty Desktop</h4>
+                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                        A desktop WebUI frontend for FlootyCore.<br><br>
+                        <strong>Version:</strong> 0.1.0<br>
+                        <strong>Connection:</strong> WebSocket<br>
+                        <strong>UI:</strong> WebUI.jl<br><br>
+                        Press Ctrl+R to reload the UI.
+                    </p>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
+                <button class="btn-primary" onclick="connect()">Connect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tool Modal -->
+    <div id="toolModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔧 Tool Request</h3>
+                <button class="modal-close" onclick="hideToolModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="toolContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="denyTool()">Deny</button>
+                <button class="btn-primary" onclick="allowTool()">Allow</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Diff View Modal -->
+    <div id="diffModal" class="modal hidden">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3>📝 Review Changes</h3>
+                <button class="modal-close" onclick="hideDiffModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="diffPath" class="diff-path"></div>
+                <div id="diffContent" class="diff-content"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="denyDiffTool()">Reject</button>
+                <button class="btn-primary" onclick="approveDiffTool()">Apply Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refactored JS modules -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/websocket.js"></script>
+    <script src="js/protocol.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+    
+    <!-- PDF.js -->
+    <script type="module">
+        import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.min.mjs";
+        window.pdfjsLib = pdfjsLib;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs";
+        console.log("[FlootyTypst] PDF.js loaded from CDN");
+    </script>
+    <script src="js/pdf_viewer.js"></script>
+    
+    <!-- FlootyTypst PDF Support using PDF.js -->
+    <script>
+        // PDF State - mirrors PDFViewerModule state for toolbar UI
+        let pdfState = {
+            base64Data: null,
+            currentZoom: 1.0,
+            currentPage: 1,
+            totalPages: 1,
+            isCompiling: false
+        };
+
+        /**
+         * Display PDF from base64 data using PDF.js
+         */
+        async function displayPDF(base64Data) {
+            pdfState.base64Data = base64Data;
+            
+            // Switch to preview tab first
+            switchRightPanelTab('preview');
+            
+            // Wait for PDFViewerModule to be ready
+            if (typeof PDFViewerModule === 'undefined') {
+                console.error('[FlootyTypst] PDFViewerModule not loaded');
+                return;
+            }
+            
+            // Load PDF using PDF.js
+            const result = await PDFViewerModule.loadPdf(base64Data);
+            if (result.success) {
+                pdfState.totalPages = result.pages;
+                pdfState.currentPage = 1;
+                pdfState.currentZoom = PDFViewerModule.scale;
+                updatePDFToolbar();
+            }
+        }
+
+        /**
+         * Clear PDF display
+         */
+        function clearPDF() {
+            pdfState.base64Data = null;
+            if (typeof PDFViewerModule !== 'undefined') {
+                PDFViewerModule.reset();
+            }
+        }
+
+        /**
+         * Zoom PDF - delegates to PDFViewerModule
+         */
+        function zoomPDF(delta) {
+            if (typeof PDFViewerModule === 'undefined') return;
+            
+            if (delta > 0) {
+                PDFViewerModule.zoomIn();
+            } else {
+                PDFViewerModule.zoomOut();
+            }
+            pdfState.currentZoom = PDFViewerModule.scale;
+            updatePDFToolbar();
+        }
+
+        /**
+         * Update PDF toolbar display
+         */
+        function updatePDFToolbar() {
+            const zoomEl = document.getElementById('pdfZoomLevel');
+            const pageEl = document.getElementById('pdfPageInfo');
+            const pdfPrevBtn = document.getElementById('pdfPrevBtn');
+            const pdfNextBtn = document.getElementById('pdfNextBtn');
+            
+            if (zoomEl) {
+                // Match PDFViewerModule display
+                if (PDFViewerModule.fitMode === 'width') {
+                    zoomEl.textContent = 'Fit W';
+                } else if (PDFViewerModule.fitMode === 'height') {
+                    zoomEl.textContent = 'Fit H';
+                } else {
+                    zoomEl.textContent = Math.round(PDFViewerModule.scale * 100) + '%';
+                }
+            }
+            
+            if (pageEl) {
+                pageEl.textContent = `Page ${PDFViewerModule.currentPage} of ${PDFViewerModule.pdfDoc ? PDFViewerModule.pdfDoc.numPages : '-'}`;
+            }
+        }
+
+        /**
+         * Navigate to previous page
+         */
+        function prevPage() {
+            if (typeof PDFViewerModule !== 'undefined') {
+                PDFViewerModule.prevPage();
+                pdfState.currentPage = PDFViewerModule.currentPage;
+                updatePDFToolbar();
+            }
+        }
+
+        /**
+         * Navigate to next page
+         */
+        function nextPage() {
+            if (typeof PDFViewerModule !== 'undefined') {
+                PDFViewerModule.nextPage();
+                pdfState.currentPage = PDFViewerModule.currentPage;
+                updatePDFToolbar();
+            }
+        }
+
+        /**
+         * Refresh PDF
+         */
+        async function refreshPDF() {
+            if (pdfState.base64Data && typeof PDFViewerModule !== 'undefined') {
+                await PDFViewerModule.loadPdf(pdfState.base64Data);
+            }
+        }
+
+        /**
+         * Download PDF
+         */
+        function downloadPDF() {
+            if (!pdfState.base64Data) return;
+            
+            const byteCharacters = atob(pdfState.base64Data);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            const blob = new Blob([byteArray], { type: 'application/pdf' });
+            
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'document.pdf';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * Set PDF compiling state
+         */
+        function setPDFCompiling(isCompiling) {
+            pdfState.isCompiling = isCompiling;
+            const placeholder = document.getElementById('pdfPlaceholder');
+            if (placeholder && isCompiling) {
+                placeholder.innerHTML = `
+                    <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" class="spinning">
+                        <circle cx="12" cy="12" r="10" stroke-dasharray="60" stroke-dashoffset="20"/>
+                    </svg>
+                    <p>Compiling...</p>
+                    <p style="font-size: 11px; opacity: 0.6;">Generating PDF from Typst</p>
+                `;
+                placeholder.style.display = 'flex';
+            }
+        }
+
+        // Update toolbar periodically to stay in sync with PDFViewerModule
+        setInterval(() => {
+            if (PDFViewerModule && PDFViewerModule.pdfDoc) {
+                updatePDFToolbar();
+            }
+        }, 500);
+
+        // Expose globally
+        window.displayPDF = displayPDF;
+        window.clearPDF = clearPDF;
+        window.zoomPDF = zoomPDF;
+        window.prevPage = prevPage;
+        window.nextPage = nextPage;
+        window.refreshPDF = refreshPDF;
+        window.downloadPDF = downloadPDF;
+        window.setPDFCompiling = setPDFCompiling;
+        window.pdfState = pdfState;
+        window.updatePDFToolbar = updatePDFToolbar;
+    </script>
+                zoomEl.textContent = Math.round(pdfState.currentZoom * 100) + '%';
+            }
+            if (pageEl) {
+                pageEl.textContent = `Page ${pdfState.currentPage} of ${pdfState.totalPages}`;
+            }
+        }
+
+        /**
+         * Navigate to previous page
+         */
+        function prevPage() {
+            if (pdfState.currentPage > 1) {
+                pdfState.currentPage--;
+                updatePDFToolbar();
+                // Note: iframe PDF navigation is limited
+            }
+        }
+
+        /**
+         * Navigate to next page
+         */
+        function nextPage() {
+            if (pdfState.currentPage < pdfState.totalPages) {
+                pdfState.currentPage++;
+                updatePDFToolbar();
+            }
+        }
+
+        /**
+         * Refresh PDF
+         */
+        function refreshPDF() {
+            if (pdfState.base64Data) {
+                displayPDF(pdfState.base64Data);
+            }
+        }
+
+        /**
+         * Download PDF
+         */
+        function downloadPDF() {
+            if (!pdfState.base64Data) return;
+            
+            const byteCharacters = atob(pdfState.base64Data);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            const blob = new Blob([byteArray], { type: 'application/pdf' });
+            
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'document.pdf';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * Set PDF compiling state
+         */
+        function setPDFCompiling(isCompiling) {
+            pdfState.isCompiling = isCompiling;
+            const placeholder = document.getElementById('pdfPlaceholder');
+            if (placeholder && isCompiling) {
+                placeholder.innerHTML = `
+                    <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" class="spinning">
+                        <circle cx="12" cy="12" r="10" stroke-dasharray="60" stroke-dashoffset="20"/>
+                    </svg>
+                    <p>Compiling...</p>
+                `;
+                placeholder.style.display = 'flex';
+            }
+        }
+
+        // Add spinning animation style
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes spin {
+                to { transform: rotate(360deg); }
+            }
+            .spinning {
+                animation: spin 1s linear infinite;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Expose globally
+        window.displayPDF = displayPDF;
+        window.clearPDF = clearPDF;
+        window.zoomPDF = zoomPDF;
+        window.prevPage = prevPage;
+        window.nextPage = nextPage;
+        window.refreshPDF = refreshPDF;
+        window.downloadPDF = downloadPDF;
+        window.setPDFCompiling = setPDFCompiling;
+        window.pdfState = pdfState;
+    </script>
+    
+    </script>
+</body>
+</html>
